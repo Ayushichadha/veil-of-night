@@ -14,11 +14,18 @@ The initial architectural reference is a miniature Huginn-style prelude, shared 
 
 2026-12-04: selective stability diagnostic — estimated orthogonal/contractive subspaces and spectral baselines on mixed linear dynamics. Hard separation failed as a general solution. See [investigation 002](experiments/002_selective_stability/README.md).
 
+2026-12-04: [003 — trained recurrent address fidelity](experiments/003_address_fidelity/README.md), 70 runs. Residual removal advantage disappeared with different training data; query/key aligned initialization rescued all tested residual runs in this synthetic setup.
+
+2026-12-04: [004 — coordinate alignment control](experiments/004_role_alignment/README.md), 15 runs. Functionally compensated initialization succeeded on five fresh seeds despite rotated memory coordinates; naive equal weights did not reliably help.
+
 ## Reproduce
 ```sh
 python -m pip install -r requirements.txt
 python experiments/001_recurrent_attention/pilot.py
 python experiments/002_selective_stability/pilot.py
+# 003 and 004 require torch; see individual experiment notes.
+python experiments/003_address_fidelity/pilot.py --group base
+python experiments/004_role_alignment/pilot.py compensated
 ```
 
 The script regenerates detailed numerical results using fixed seeds. See the [pilot notes](experiments/001_recurrent_attention/README.md) and [research agenda](docs/research_agenda.md). Negative results are retained. Hypotheses are distinguished from evidence.
