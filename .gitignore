@@ -4,3 +4,6 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 experiments/*/results.json
+
+experiments/003_address_fidelity/*_results.json
+experiments/004_role_alignment/role_*.json
