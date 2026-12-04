@@ -3,4 +3,4 @@ __pycache__/
 .venv/
 .pytest_cache/
 .DS_Store
-experiments/001_recurrent_attention/results.json
+experiments/*/results.json
