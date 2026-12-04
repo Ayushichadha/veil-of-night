@@ -22,6 +22,10 @@ The initial architectural reference is a miniature Huginn-style prelude, shared 
 
 2026-12-04: [006 — transport fidelity](experiments/006_transport_fidelity/README.md). Margin-dependent sharpening fails probabilistic transport and does not outperform simpler deterministic baselines.
 
+2026-12-04: [007 — compositional fidelity](experiments/007_compositional_fidelity/README.md), 48 trained runs. Split address/relation scores improve some held-out operation compositions; benefit vanishes under mixed training.
+
+2026-12-04: [008 — conditional composition](experiments/008_conditional_composition/README.md), 12 trained runs. Strict separation fails state-dependent relation choice; multiplicative conditioning provides partial, seed-sensitive recovery.
+
 ## Reproduce
 ```sh
 python -m pip install -r requirements.txt
