@@ -18,6 +18,10 @@ The initial architectural reference is a miniature Huginn-style prelude, shared 
 
 2026-12-04: [004 — coordinate alignment control](experiments/004_role_alignment/README.md), 15 runs. Functionally compensated initialization succeeded on five fresh seeds despite rotated memory coordinates; naive equal weights did not reliably help.
 
+2026-12-04: [005 — relative addressing](experiments/005_relative_addressing/README.md). Unknown per-instance rotations, fresh symbols, paired reference vectors. Existing relative representations and ridge alignment give comparable performance. Accurate addressing does not ensure faithful transport.
+
+2026-12-04: [006 — transport fidelity](experiments/006_transport_fidelity/README.md). Margin-dependent sharpening fails probabilistic transport and does not outperform simpler deterministic baselines.
+
 ## Reproduce
 ```sh
 python -m pip install -r requirements.txt
