@@ -11,9 +11,13 @@ The initial architectural reference is a miniature Huginn-style prelude, shared 
 
 ## Current paper
 
-[When Does Depth Reveal a Hidden Routing Error?](paper/veil.pdf) · [LaTeX](paper/veil.tex) · [Evidence and reproduction](experiments/012_observability/README.md)
+[When Does Depth Reveal a Hidden Routing Error?](paper/veil.pdf) · [LaTeX](paper/veil.tex) · [Study 013 and replication](experiments/013_generalization/README.md)
 
-Study 012 shows why an accurate endpoint can conceal an incorrect operation distribution. On a specified family of randomized graphs, a second step reveals a shared routing error only when the first move creates source-dependent information. The paper derives the exact population risk, tests a one-source intervention and reports the failed mixed-depth comparison alongside a successful locked transfer study. The empirical scope is small learned routers with supplied maps and two real-label aggregation tests.
+A model can predict the right endpoint for the wrong reason. If every operation permutes a uniform starting distribution, a shared shift in operation preferences is invisible after one move. The paper derives when a second move reveals it and what happens if we change the starting distribution instead.
+
+In [study 013](experiments/013_generalization/README.md), a neural reader learns to decode noisy destination keys. On unseen grids, mean 12-step error fell from .272 to .102 with two-step training. One-step training from three active sources reached .050. Changing the address code at test time broke transfer. In a separate experiment on music, pronunciations and two temperature series, regrouping records modestly improved next-event forecasts. Spending half the label budget on longer observations made next-event forecasts worse on all four.
+
+[Study 012 and replication](experiments/012_observability/README.md) · [First version of the paper](https://github.com/Ayushichadha/veil-of-night/blob/3ed3e28a215aca13eb849100be574f6a3e49ce61/paper/veil.pdf)
 
 [011 — Conditional transport under uncertainty](reports/011_conditional_rank.md) · [010 — Constructive transport diagnostic](experiments/010_conditional_transport/README.md)
 

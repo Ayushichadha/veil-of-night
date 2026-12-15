@@ -28,16 +28,18 @@
 {\large\color{sea}Identifying recurrent transition rules from endpoint supervision\par}
 \vspace{4pt}
 \subt{Abstract}
-A model can predict where a computation ends while assigning the wrong probability to each operation that produced it. We characterize this ambiguity for a recurrent stochastic router on randomly relabelled regular graphs. With a uniform start, one step hides every source-independent change in the operation probabilities. Two steps identify the entire shared rule whenever the teacher varies across sources. We derive the exact expected squared error at every depth, quantify the dependence on source variation, and give a one-source intervention for settings where a second step is unavailable. On handwritten inputs, two models with one-step endpoint errors of 0.0466 and 0.0465 have 16-step transfer errors of 0.3401 and 0.0848. A separate locked experiment tests the mechanism without a supplied symmetry. An initial mixed-depth intervention failed, and real-label tests show that removing an ambiguity need not improve predictions. The results concern which rules the observations can distinguish, with explicit assumptions on the graph distribution.
+A model can match endpoint labels while learning the wrong rule. On randomly relabelled regular graphs, we derive the expected squared endpoint error at every depth. A uniform start hides a shared shift in operation probabilities after one step. Two steps identify a source-dependent rule under a diversity condition. We derive how to assign starting weights to maximize the weakest observable signal at one step. With learned addresses, two-step training reduces twelve-step error on unseen grids from .272 to .102, but a simpler one-step model trained from three active sources reaches .050. On fixed dynamics, the decisive condition is the rank of the observed state distributions. Using grouped observations from music, pronunciations and temperature series, changing the grouping modestly improves next-event forecasts. Mixing longer observations into training worsens next-event forecasts while improving four-step forecasts on average. We explain why identifying a transition under a model and choosing a useful forecast horizon are different problems.
 
 \sect{1}{The same answer can hide different rules}
 Imagine a walker at a uniformly chosen junction. Each junction has one outgoing road of each color, and each color connects the junctions by a permutation. If all walkers favor red equally, their destinations remain uniform. Increasing the preference for red everywhere changes nothing observable after one move. If preferences also vary by junction, the first move can concentrate walkers at a subset of junctions. The second move then exposes the shared preference.
 
-We study this effect in a model with a learned conditional distribution over operations and a known executor. It clarifies a confound in testing recurrent computation. Better terminal predictions might indicate better routing, or the task might simply hide a class of mistakes. Our analysis separates these possibilities by following two walkers in the same random graph. A single collision probability suffices for the calculation.
+
+We first assume a known executor and follow two walkers in the same random graph. A single collision probability suffices to describe their expected agreement. We then relax the assumptions in two ways. A neural reader learns to convert noisy address codes into transitions. Separately, a model learns an unknown fixed transition from grouped observations of sequences. These tests distinguish failures of observation, of learning and of the assumption that one rule applies at every horizon.
+
 \begin{center}
 \includegraphics[width=.98\linewidth]{transfer.pdf}
 \end{center}
-\captext{\textbf{Figure 1.} Each line connects one training seed. One uses a single ordinary training step, Edit changes the operation labels at one source, and Two uses two ordinary steps. All use a single terminal target per panel. The left panel evaluates one ordinary step. The right panel also changes graph family and start support. Values are means over ten paired seeds.}
+\captext{\textbf{Figure 1.} Each line connects one training seed. TV is half the sum of absolute probability differences. One uses a single ordinary training step, Edit changes the operation labels at one source, and Two uses two ordinary steps. All use a single terminal target per panel. The left panel evaluates one ordinary step. The right panel also changes graph family and start support. Values are means over ten paired seeds.}
 \newpage
 \sect{2}{What the endpoint measures}
 There are $n\ge r\ge2$ sources and $r$ operations. Fix the inputs throughout an episode. The teacher $G$ and candidate $H$ are row-stochastic $n\times r$ matrices. They may depend on the inputs but are fixed before the maps are drawn. At each step, a fresh map $M$ takes source $i$ and operation $a$ to a destination. Each column is a permutation, each row has distinct entries, and the law is invariant to independent permutations of source and destination names. A random pair of row and destination permutations applied to any such fixed table suffices. The same known map acts on both models. A shared permutation of operation names at each step is allowed if the map law is invariant to it, as in our experiments.
@@ -103,16 +105,146 @@ For $D=G-H$, write $D_0=\one b^\top$ and $D_c=D-D_0$. Define $\beta=1-2r/[n(r-1)
  \R_{\rm edit}=\frac{(1-\beta)\norm{D_0}_F^2+
      (1+\beta/(n-1))\norm{D_c}_F^2}{n^2}.
 \]
-When $\beta\ge0$, this policy maximizes the worst-case expected ratio of endpoint squared error to $\norm D_F^2$ among map-independent policies permuting labels at at most one source.
+When $\beta\ge0$, this policy maximizes the worst-case expected ratio of endpoint squared error to $\norm D_F^2$ among map-independent policies permuting labels at no more than one source.
 \newpage
-\heading{Proof and statistical implications}
-\subt{Proof}
+\heading{Proof of Proposition 2}
 Let $D'$ denote the difference after relabelling. Its norm is unchanged. In the expansion of $\norm{\sum_i D'_i}^2$, each cross inner product is multiplied in expectation by $\beta$, since the pair is touched with probability $2/n$ and a nonzero shift averages a zero-sum vector to $-1/(r-1)$ times itself. Substitution in the one-step formula proves the claim.
 
 For the upper bound, restrict to constant rows $D_i=b$. If the edited permutation is $P$, the one-step risk conditional on the edit is $\norm{(P-I)b}^2/n^2$. The trace of $(P-I)^\top(P-I)$ on the zero-sum subspace is $2(r-\mathrm{tr}\,P)\le2r$. The smallest eigenvalue of its expectation on this subspace is at most $2r/(r-1)$. Dividing by $n^2$ and $\norm D_F^2/\norm b^2=n$ gives $2r/[n^3(r-1)]$. Arbitrarily small constant perturbations of the uniform rule realize every direction. When $\beta\ge0$ the common term attains this bound and the contrast term is no smaller. \hfill$\square$
 
 For pure common errors and $v_G>0$, two unedited steps give a signal $n^3(r-1)v_G/[2r(n-1)^2]$ times that of a single edit. This ratio varies with the panel. Independent uniform shifts at \emph{all} sources give $\norm D_F^2/n^2$ by cancellation of the cross terms. These are expected signals for fixed rules. They do not order the optimization difficulty of learned networks.
 
+\sect{4}{What changes when the transition itself is unknown?}
+Keep a fixed row-stochastic transition $P$ on $n$ states. Each row of $S$ gives the initial proportions in one observed group. The data are endpoint distributions $SP^j$ for $j=1,\dots,d$. This setting changes two assumptions of Theorem 1. The graph no longer refreshes, and the observation includes multiple lags. The internal rule of interest is now the whole transition matrix.
+
+\subt{Proposition 3. A rank test}
+Stack $S,SP,\ldots,SP^{d-1}$ vertically into $L_d$. For strictly positive $P$, the observations identify $P$ among stochastic matrices exactly when $L_d$ has column rank $n$. For any stochastic alternative $Q$, with $E_j=SP^j-SQ^j$,
+\[
+ \sigma_{\min}(L_d)\norm{P-Q}_F
+ \le (1+\norm Q_2)\Big(\sum_{j=1}^d\norm{E_j}_F^2\Big)^{1/2},
+\]
+where the minimum is over unit input vectors and the matrix 2-norm is spectral.
+
+\subt{Proof}
+Stack $SP^{j-1}(P-Q)=E_j-E_{j-1}Q$ and use the triangle inequality with $E_0=0$. If rank fails, take a nonzero null vector $v$ and any nonzero zero-sum vector $b$. Then $Q=P+\epsilon vb^\top$ is stochastic for sufficiently small $\epsilon$. The same identity yields $E_j=0$ inductively. Boundary zeros may preclude this perturbation. \hfill$\square$
+
+\subt{A concrete hidden direction}
+Group equal numbers of examples from adjacent states on an even cycle. The pair averages annihilate $v=(1,-1,\dots,1,-1)^\top$, the sole missing direction. Among matrices matching lag one, $Q=P+vb^\top$ gives
+\[
+ SQ^2-SP^2=(SPv)b^\top .
+\]
+Depth resolves this ambiguity precisely when $SPv\ne0$ for interior $P$. Otherwise $Pv$ lies in the same null space and the error survives every depth. Even the nonconstant positive matrix $.4 I+.6\one\one^\top/n$ has this failure. Pairing states within disjoint triangles instead removes the ambiguity at lag one. The change is entirely in how observations are grouped.
+\newpage
+\sect{5}{How much of the executor must be known?}
+\subt{Corollary 4. Unknown address reliability}
+In the random graph model let the teacher follow its routed destination with probability $s$ and jump to a uniformly random state otherwise. The student does the same with probability $t$, where $s,t\in(0,1]$. These constants are unknown. Conditional on either walker taking a uniform jump, the meeting probability is $1/n$. Thus the centered collision recursion becomes
+\[
+ K_{j+1}=st\left(v_{GH}/(n-1)+\lambda_{GH}K_j\right).
+\]
+Consequently the sum of squares in Theorem 1 applies with $(a_G,z_G)$ replaced by $(s a_G,s z_G)$ and likewise for $H$. If the first step agrees and $v_G>0$, then $s a_G=t a_H\ne0$. Setting $w=s\mu_G-t\mu_H$, the remaining two-step error is
+\[
+ \R_2=\frac{s^2v_G}{(n-1)^2}\big(n\norm w^2-(s-t)^2\big)
+ \ \ge\ \frac{s^2v_G}{(n-1)^2}(n/r-1)(s-t)^2 .
+\]
+The inequality follows from $\one^\top w=s-t$. For $r<n$, zero error at any depth of at least two forces $s=t$ and then $G=H$. For $r=n$ every row reaches every destination. If $s<t$, choosing $H=(s/t)G+(1-s/t)\one\one^\top/r$ produces identical transitions at every step. Unknown reliability can then be absorbed into the rule. Enumeration of 24 cases agrees with the predicted risks to $6\times10^{-14}$. A learned attention matrix can make structured errors outside this channel.
+
+\subt{Why we tested this}
+Our first attempt to improve a learned mixture by rotating labels at every source failed. On a mixed-depth task with handwritten inputs, mean routing error increased by .0380 (95\% interval $[-.0478,.1238]$). A follow-up isolated the effect of training depth using a simpler model. Two solutions with almost identical ordinary endpoint error transferred very differently (Figure 1). The experiments in Appendices B--D distinguish the original comparison from subsequent tests.
+
+\subt{A controlled replication}
+With twelve states, Gaussian inputs and an instruction-dependent teacher, the model learned from only a final distribution. Across twenty fresh seeds, one-step routing error fell from .3657 to .0203 with a one-source edit and to .0241 with two ordinary steps. Doubling the one-step batch gave .3663. Removing source diversity erased the two-step gain (.3379 versus .3377), while editing still helped (.0010). Both planned diverse contrasts passed their thresholds. This experiment supplied the destination indices to the executor.
+
+\subt{Moving beyond supplied indices}
+Next we provided noisy continuous codes for destinations and trained the address reader jointly with the gate. Each code contains information about the correct destination, but the model must learn a shared change of coordinates. This separates the ability to decode addresses from the ability to select operations.
+\newpage
+\sect{6}{Transfer to unseen grid dynamics}
+Each node receives a fresh random unit key $k_i\in\mathbb R^{16}$. For the destination $j$ of a source-operation pair the input code is $c=Bk_j+\eta$, where $B$ is a fixed unknown orthogonal transformation and $\eta$ has independent Gaussian coordinates with standard deviation .025. The learned reader scores all destinations with $8k_i^\top Wc$ and normalizes by softmax. It transports gate-weighted mass through this attention matrix. The gate sees local features and the instruction as in Appendix C. Neither gate labels nor address labels enter training.
+
+\subt{Prospective evaluation}
+We froze the protocol after exploratory tests on random maps and rings. All arms trained for 1,200 updates on ten-node graphs with 32 examples per batch. We tested each model for twelve steps on previously unseen $5\times5$ grids. Four operations move one square in the cardinal directions. At a boundary, a move either wraps around or stops at the edge. The first rule gives four permutations, the second creates collisions. Each trial begins uniformly on three random cells. The test averages the two boundary conditions equally across 192 panels each per seed.
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Training & Wrap & Clipped & Mean & Address acc. & Noise & New code\\
+\midrule
+One step & .1490 & .3946 & .2718 & .9167 & .2627 & .3091\\
+Two steps & .0718 & .1325 & .1022 & .9167 & .1307 & .3185\\
+One edit & .0708 & .1301 & .1004 & .9167 & .1299 & .3178\\
+Mixed maps & .0573 & .1068 & .0820 & 1.0000 & .1138 & .3235\\
+Independent destinations & .0407 & .0707 & .0557 & 1.0000 & .0867 & .3366\\
+Three active starts & .0371 & .0620 & .0495 & 1.0000 & .0789 & .3431\\
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{\textbf{Table 1.} Mean endpoint TV and first-step address accuracy across 24 seeds. Noise raises the coordinate standard deviation to .125. New code replaces $B$ without calibration. Mixed maps use four examples with independent destinations per batch. The last four arms use one training step.}
+\subt{Result}
+The mean change was $-.1697$ (paired 95\% interval for the difference $[-.1954,-.1439]$). Error fell in 22 of 24 paired seeds. The upper endpoint passed the planned threshold of $-.03$. Both arms had two seeds with zero first-step address accuracy. The failures remain in all summaries. Equal update counts imply more routed messages for the two-step arm.
+
+\subt{A stronger baseline}
+Changing the initial distribution achieved a lower error at one training step than the primary two-step method. A sparse start can expose operation preferences even without a second transition. Independent destinations also break the permutation symmetry. Training on these examples improved transfer to both grid types. No method transferred reliably to an uncalibrated change of address code. The model learned a convention shared by training and evaluation.
+
+\subt{Does matching the test start explain the result?}
+On fresh tests starting from a single cell or all 25 cells, the three-source training arm still had the lowest mean TV (.0702 and .0371). For supplied random maps and a uniform choice of $k$ active sources, the coefficient on squared common error is $(n-k)/(k(n-1))$. Any $k<n$ therefore exposes the shared preference. Appendix G extends the result to unequal weights and tests every training support size.
+
+\subt{Why the most accurate gate did not win}
+Nine active training sources gave the lowest gate error. Two gave the lowest endpoint error. Replacing the learned addresses with exact ones reversed their ranking in every seed. Both models chose the correct top address, but differed in how much probability they sent there.
+\newpage
+\sect{7}{Fixed transitions on observed sequences}
+We compared aggregation schemes using pitch classes in Bach scores, phone categories in dictionary pronunciations and binned hourly temperatures in two cities. Training windows contain a start and two observed successors. Each window contributes one destination to a group count. At test time we score individual outcomes. The pairings are experimental and the successors come from the original sequences. We estimate an unrestricted row-softmax transition matrix $P$ directly from group counts. The mixed-lag arm predicts half the groups with $P$ and half with $P^2$. Appendix E details splitting and controls.
+
+\begin{center}
+\includegraphics[width=.94\linewidth]{generalization.pdf}
+\end{center}
+\captext{\textbf{Figure 2.} Left, every edge releases a pair average. The alternating signs sum to zero along every cycle edge. No nonzero assignment cancels on a triangle. Right, changes in held-out loss when half the one-step observations are replaced with two-step observations, keeping the cycle. The effect depends on the forecast horizon.}
+
+\begin{center}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& Bach & Phones & Seattle & SF & Mean 1 & Mean 4\\
+\midrule
+Even cycle & .80169 & .74338 & .15809 & .35423 & .51435 & .72353\\
+Cycle, mixed lags & .81139 & .76200 & .16093 & .35566 & .52249 & .71728\\
+Triangles & .79868 & .73799 & .15728 & .35353 & .51187 & .72181\\
+Shuffled pairs & .79778 & .73800 & .15696 & .35336 & .51153 & .72139\\
+Individual labels & .79491 & .73798 & .15690 & .35320 & .51075 & .72135\\
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{\textbf{Table 2.} Brier score, lower is better. Dataset columns show next-event loss. Means give equal weight to four datasets at horizons one and four. The individual-label model uses unpooled empirical frequencies on the same training windows.}
+
+\subt{One of two planned tests passed}
+Compared with the even cycle, triangles reduced mean next-event loss by .00248 (paired 97.5\% interval $[-.00330,-.00166]$). Shuffling gave a slightly lower point estimate. The mixed-lag cycle increased next-event loss by .00815 $[.00643,.00986]$ but reduced four-step loss by .00625 on average. These intervals describe 32 randomized designs on fixed datasets. They do not quantify replication across domains.
+
+\subt{Why rank is insufficient}
+A two-step observation constrains the hidden direction under a common transition rule. The empirical two-step law need not be the square of the one-step law. Forcing agreement at both lags can change parameters already visible at lag one. Appendix F measures this cost using matched controls.
+\newpage
+\sect{8}{Related work and scope}
+\subt{Aggregate feedback}
+Zhang et al.\ (2020) study learning under aggregate observations and the resulting equivalence of predictors. Bernstein and Sheldon (2016) estimate Markov chains from noisy aggregate counts. Work on label proportions develops corrected losses and statistical guarantees for bag supervision (Busa-Fekete et al., 2023, 2025). In our random-map model, the learner sees the map at each step and receives only the terminal target. We vary the map law to ask exactly which part of a shared operation distribution remains visible. Counting observations alone cannot answer this question.
+
+\subt{Latent reasoning}
+DeepProbLog connects perception to a probabilistic executor (Manhaeve et al., 2018). Marconato et al.\ (2023) analyze multiple internal explanations that implement the same input-output behavior. Algorithmic reasoning benchmarks such as CLRS test whether learned computations extrapolate (Veli\v{c}kovi\'c et al., 2022). Here we exhibit a specific family of indistinguishable explanations and quantify how a second step changes it. Our proof relies on exchangeability of pairs of walkers. No priority claim is made for using collisions, factorized stochastic matrices or random graph relabelling.
+
+
+\subt{Fixed systems}
+The rank argument in Proposition 3 is a discrete stochastic version of a standard trajectory identification argument (Stanhope et al., 2014). The pair-average null space is the familiar bipartite obstruction for unsigned incidence matrices (Brouwer and Haemers, 2012). Our use of these facts is to isolate the shared direction that a second observation must expose, and to evaluate the resulting prediction under a fixed number of labelled windows.
+
+\subt{Where the theory stops}
+The random-map identity requires a gate chosen before the map, a known probabilistic executor and fresh randomization. A uniform address-error channel is tractable, but the trained neural reader can make correlated mistakes. Our grid codes are noisy representations of true destinations. They give the learner a correspondence to recover. Generalization to an unknown coding convention failed. The models are small, use explicit states, and do not establish a result for pretrained language models.
+
+The fixed-system argument assumes that one transition law governs all lags. It uses observations from several lags, whereas Theorem 1 uses only a terminal target. The two designs allocate observations differently. For the sequence tests the grouping is artificial, the domains are few and a shuffle is a strong alternative. A small gain over a deliberately ambiguous cycle is insufficient evidence of a general advantage for a particular grouping.
+
+\subt{Implications}
+If a routing model succeeds under a uniform start, test it from a different start before increasing depth. If the observations come from trajectories, first check whether predictions at different horizons agree with the same transition model. The grid and sequence experiments show why these diagnostics matter. More depth can reveal a hidden rule, yet a change in the starting conditions can be more effective. Longer-horizon training can also improve a distant forecast at the expense of the next event.
+
+\subt{Potential impact}
+A measurement that reveals a hidden routing preference may also reveal information a data provider meant to conceal. Use aggregate coding only where the released statistics and transformations are authorized. These experiments use public datasets and generated tasks.
+
+\newpage
+\heading{Appendix A\quad Statistical bounds and checks}
 \subt{Finite observations}
 Suppose each panel provides one sampled terminal destination $Y$ rather than its full probability vector. For a finite class of $N$ rules containing the teacher, minimize $\norm{q_d-e_Y}^2$ on $m$ independent panels. With probability at least $1-\delta$, the selected rule has population risk
 \[
@@ -130,8 +262,16 @@ Consider a two-state graph where operation one always goes to the current state 
 \]
 From a uniform start both give $(.64,.36)$ after two steps, although their operation rules differ and the first rule varies by source. Thus a second step by itself does not guarantee identification. Independent map randomization is substantive. Our implementation enumerates all combinations of cyclic offsets and independent source and destination permutations for four small $(n,r)$ pairs. Propagating the full second moment at depths 1, 2, 4 and 8 matches Theorem 1 within $4.7\times10^{-14}$. Four additional enumerations verify Proposition 2, and 2,000 random pairs check the bounds numerically.
 
+\subt{Instruction-dependent rules}
+For a fixed sequence $G_t,H_t$ independent of the maps, the same proof gives $K_0=0$ and $K_t=v_{G_t H_t}/(n-1)+\lambda_{G_t H_t}K_{t-1}$, where $K_t$ is the centered collision moment. In particular
+\[
+ (n-1)\R_2=\norm{a_{G_2}-a_{H_2}}^2+
+ \norm{a_{G_1}\otimes z_{G_2}-a_{H_1}\otimes z_{H_2}}^2 .
+\]
+If the student and teacher agree on contrasts at both steps, the remaining risk is $n v_{G_1}\norm{\mu_{G_2}-\mu_{H_2}}^2/(n-1)^2$. The first step's common component is invisible unless that rule is also tested later. If both instructions are sampled independently from the same discrete law and the same model is used across positions, zero population risk first forces equal contrasts for every supported instruction. If at least one supported teacher instruction has positive diversity, every supported second-step mean is then identified.
+
 \newpage
-\sect{4}{Experiments on learned routing}
+\sect{Appendix B}{Experiments on learned routing}
 \subt{A failed first test}
 We began by asking whether locally rotating labels at every source of the last step would help a factorized neural router. We fixed the primary contrast internally before training. Nodes carry $8\times8$ digit images. For digit $y$, instruction $u$ and five operations, the rule is a cyclic shift by $u$ of
 \[
@@ -156,14 +296,14 @@ Vector messages & 4,638 & --- & --- & .0810 & .0841\\
 \bottomrule
 \end{tabular}
 \end{center}
-\captext{\textbf{Table 1.} Mixed training depths. Local rotates independently at every source, including zero offsets. Vector messages have no explicit operation distribution. Models use the same number of updates and have different computation costs.}
+\captext{\textbf{Table B1.} Mixed training depths. Local rotates independently at every source, including zero offsets. Vector messages have no explicit operation distribution. Models use the same number of updates and have different computation costs.}
 \subt{Why the average hid the mechanism}
 In an exploratory follow-up, we used the simpler direct head and ten fresh seeds. At one step, editing just one source decreased squared common error from .26686 to .00121. Centered error remained similar (.01616 and .01658). The near-identical ordinary endpoint scores in Figure 1 thus conceal a large difference in the learned rules. With two steps, the corresponding common errors were already .00111 and .00106. Replacing the digit term with a uniform contribution eliminated diversity. Under this control, one and two ordinary steps gave routing TV of .3149 and .3147.
 
 \subt{Sampled supervision}
 With a single categorical draw per panel, the one-step edit decreased routing TV from .4053 to .1751 and transfer TV from .3001 to .1684. At two steps the estimated routing gain was smaller (.1859 to .1630). With exact targets, changing the start to four active sources also worked (.0785 one-step routing TV). There is no evidence that label editing is uniquely necessary.
 \newpage
-\sect{5}{A prospective test without supplied symmetry}
+\sect{Appendix C}{A prospective test without supplied symmetry}
 We locked a new protocol in version control before the experiment. We changed the inputs, number of operations, graph size, architecture and random seeds. Each of twelve sources has independent standard Gaussian features $x_i\in\mathbb R^8$. For a uniformly sampled instruction $u\in\{0,1,2,3\}$ the teacher uses
 \[
  G_i(u)=.45e_{\pi(u)}+.50\,\mathrm{softmax}(2x_{i,1:4})+.05\one/4,
@@ -190,15 +330,15 @@ Absent & One step & .3379 & .00014 & .1496 & .2016\\
 \bottomrule
 \end{tabular}
 \end{center}
-\captext{\textbf{Table 2.} Mean TV across 20 seeds. Regular 1 evaluates a fresh regular map. IID 1 and IID 16 use independent destinations for each source and operation. Absent replaces the feature-dependent distribution by uniform. Each seed uses 512 fresh evaluation panels per condition.}
+\captext{\textbf{Table C1.} Mean TV across 20 seeds. Regular 1 evaluates a fresh regular map. IID 1 and IID 16 use independent destinations for each source and operation. Absent replaces the feature-dependent distribution by uniform. Each seed uses 512 fresh evaluation panels per condition.}
 
 Both tests passed. The edit changed routing TV by $-.3453$ with interval $[-.3501,-.3406]$. Two steps changed it by $-.3416$ with interval $[-.3466,-.3365]$. Doubling the number of one-step panels failed to recover the hidden component. With no diversity, the two-step benefit disappeared, while the edit continued to work.
 
 \subt{A selection error}
 Ranking models by the ordinary one-step endpoint alone would select the double batch, which had the largest mean routing error among the four diverse conditions. The problem persists at a single step on the new map family. Thus the large transfer gap does not require a long rollout to become visible.
 \newpage
-\sect{6}{When labels come from data}
-The preceding tasks used generated routing probabilities. We next asked whether the same intervention improves learning from observed categories. We grouped ten examples into a panel, assigned each a known map from class to bin, and released only the sum of their one-hot destination vectors. Each training example appears in one fixed panel. We used ten digit classes and five diamond cut grades, with no simulated teacher. The aggregation scheme remains experimental.
+\sect{Appendix D}{When labels come from data}
+The controlled routing tasks used generated probabilities. We next asked whether the same intervention improves learning from observed categories. We grouped ten examples into a panel, assigned each a known map from class to bin, and released only the sum of their one-hot destination vectors. Each training example appears in one fixed panel. We used ten digit classes and five diamond cut grades, with no simulated teacher. The aggregation scheme remains experimental.
 
 \subt{An inexpensive control}
 If the training class histogram is available, the missing common component can be measured directly. Estimate the mean residual $a=\overline{y}_{\rm train}-\overline{f}_{\rm train}$ and predict the Euclidean projection of $f(x)+a$ onto the probability simplex. This requires an additional global label statistic. On a fixed sample, subtracting the mean error removes exactly its squared norm from the average squared error before projection. Projection cannot increase the distance to a one-hot target. This guarantee is in-sample only. More generally, for an evaluation sample with mean residual $b$, the pre-projection change in mean squared error is $\norm{a-b}^2-\norm b^2$.
@@ -218,7 +358,7 @@ Individual labels & .0511 & .0172 & .9702 & .3553 & .0182 & .7616\\
 \bottomrule
 \end{tabular}
 \end{center}
-\captext{\textbf{Table 3.} Ten paired runs per dataset. Brier is mean squared Euclidean error. Prior TV compares average predictions with test label frequencies. Accuracy is a fraction. The global-prior row reuses the regular model. Panel counts have fewer informative bins than coded counts for diamond cut.}
+\captext{\textbf{Table D1.} Ten paired runs per dataset. Brier is mean squared Euclidean error. Prior TV compares average predictions with test label frequencies. Accuracy is a fraction. The global-prior row reuses the regular model. Panel counts have fewer informative bins than coded counts for diamond cut.}
 
 Editing had small and uncertain effects on Brier score. The paired 95\% intervals for edit minus regular were $[-.0006,.0044]$ on digits and $[-.0041,.0006]$ on cut. Supplying the training prior reduced cut prior TV from .0450 to .0063, with a much smaller Brier improvement of .0036. Both datasets reward models that distinguish classes, which can restrict feasible common shifts through simplex constraints. For example, if every simplex vertex occurs among the teacher rows, a common feasible perturbation must be nonnegative in every coordinate and sum to zero. The ambiguity then vanishes within the feasible set even at one step.
 
@@ -229,35 +369,132 @@ The risk identity measures what a linear observation discards. Whether a learner
 Each coded panel reveals ten bin counts with a known sum. A conventional class histogram reveals ten counts for digits and five for cut. A single edit preserves the number of counts and the unlabelled adjacency of the original design, but changes which statistics are released. Coding should be evaluated against the actual constraints of a data collection process.
 
 \newpage
-\sect{7}{Related work and scope}
-\subt{Aggregate feedback}
-Zhang et al.\ (2020) study learning under aggregate observations and the resulting equivalence of predictors. Bernstein and Sheldon (2016) estimate Markov chains from noisy aggregate counts. Work on label proportions develops corrected losses and statistical guarantees for bag supervision (Busa-Fekete et al., 2023, 2025). Our setting gives the learner the realized map at every step and only the terminal target. We vary the map law to ask exactly which part of a shared operation distribution remains visible. Counting observations alone cannot answer this question.
+\heading{Appendix E\quad Sequence data and protocol}
+\subt{Fixed train and test partitions}
+We use the first notated part of each of 408 Bach MusicXML files in the music21 corpus. The sequence contains pitch classes in file order, skipping rests, grace notes, extra chord members and tie continuations. We group identical sequences up to global pitch transposition before splitting by a fixed SHA-256 hash, leaving 321 training and 87 test files. Different arrangements or near duplicates may cross splits. Our target is the next retained pitch class. This representation discards duration and meter.
 
-\subt{Latent reasoning}
-DeepProbLog connects perception to a probabilistic executor (Manhaeve et al., 2018). Marconato et al.\ (2023) analyze multiple internal explanations that implement the same input-output behavior. Algorithmic reasoning benchmarks such as CLRS test whether learned computations extrapolate (Veli\v{c}kovi\'c et al., 2022). Here we exhibit a specific family of indistinguishable explanations and quantify how a second step changes it. Our proof relies on exchangeability of pairs of walkers. No priority claim is made for using collisions, factorized stochastic matrices or random graph relabelling.
+For the CMU Pronouncing Dictionary we retain the first pronunciation per spelling and split by spelling hash. The two vowel classes are primary or secondary stress versus unstressed. Other classes are stops, fricatives including affricates and aspirates, nasals, and liquids with semivowels. There are 100,647 training and 25,361 held-out words of length at least two phones. The task concerns lexical sequences, without speech audio or speakers.
 
-\subt{Capacity versus observability}
-Low nonnegative rank can support soft state aggregation (Zhang and Wang, 2020). A factorization of the gate can also prevent representation of the target. With $k$ present digit groups, our five-operation teacher has $k$ independent rows for positive diversity. Indeed, coefficients in a zero linear combination must sum to zero, cancelling the common term and leaving independent coordinate vectors. Any exact factorization therefore requires at least $k$ components. This restriction survives even when the measurements identify the rule. In an extended test at 3,600 updates, a two-component bank obtained .0181 routing TV for two groups but .3375 for five. A five-component bank reached .0155 and .0346. The smaller bank cannot express all five distinct rows.
+We use the Seattle and San Francisco hourly temperature tables packaged with vega\_datasets. The first four fifths of each series set the training sextile cut points. The remainder is held out chronologically. Gaps split the series. This coarse representation does not include hour or season. The two cities form one domain and each contributes one chronological test period.
 
-\subt{Limits and implications}
-The theory uses externally supplied maps, uniform starts and gates fixed before graph sampling. The vector model is an empirical control outside that theory. One edited source is optimal only in the stated worst-case design class. There is no guarantee of an advantage over a sparse start, a different supervision budget, or a well-chosen prior. The image experiments reuse a single image split and use synthetic programs. The real-label tests do not establish recurrent transfer on naturally occurring trajectories. Intervals describe variation across runs, and the follow-up comparisons outside the locked test are exploratory.
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & States & Train windows & Test lag 1 & Test lag 4\\
+\midrule
+Bach &12&3,408&4,604&4,343\\
+Pronunciations &6&275,952&135,550&61,229\\
+Seattle &6&6,888&1,751&1,748\\
+San Francisco &6&6,816&1,751&1,748\\
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{\textbf{Table E1.} Counts per design. The sampled training windows are balanced by start state. No window spans two files, words, data partitions or nonconsecutive hours. Test counts include every valid pair at each lag.}
 
-\subt{Conclusion}
-To test whether an endpoint score reflects an internal rule, change what the endpoint can reveal. On the graphs studied here, a single step measures how sources differ. A second step can expose what they share. The benefit disappears when the first move leaves the distribution uniform. This distinction gives a concrete diagnostic for evaluating a recurrent model before attributing its performance to architecture.
+\subt{Training}
+For each dataset, sample without replacement equally from every source, rounding the rarest source count down to a multiple of four. Divide each source's windows equally between two blocks and then between its two incident edges. Each observed pair releases the average of the two equal-size groups of one-hot destinations. In mixed training the second block uses lag two. The reference fits both blocks at lag one. Shuffling redraws a cycle for each set of paired observations. The shuffled least-squares calculation uses exact sufficient statistics for individual pairs, so the comparison also changes the diversity of available groups.
 
-\subt{Potential impact}
-A measurement that reveals a hidden routing preference may also reveal information a data provider meant to conceal. Use aggregate coding only where the released statistics and transformations are authorized. These experiments use public datasets and generated tasks.
+We used zero logits and full-batch Adam with learning rate .08 for 1,500 updates. Each loss sums squared group errors. QR compression or a Gram factorization removes a parameter-independent term. For each of 32 seeds (1300--1331), scores were paired before constructing the two prespecified Student intervals with critical value $t_{31,.9875}$. Overlapping windows never count as independent experimental replications. Training requires two successors, which can select against word or piece endings relative to the lag-one test.
+\newpage
+\heading{Appendix F\quad Distinguishing depth from a change of target}
+\subt{Preserving lag-one predictions}
+Suppose $T$ is fitted on the first half of the cycle data and the new target is $Z$ at lag two. To preserve the first fit exactly, restrict the update to $Q=T+vb^\top$ with alternating signs $v_i=\pm1$. Let $a=STv$. If $a\ne0$ the best unconstrained update to match $Z$ has
+\[
+ b_*=\frac{(Z-ST^2)^\top a}{\norm a^2}.
+\]
+This follows by expanding the squared residual of $ab^\top$. To impose stochasticity, project $b_*$ onto the intersection of $\one^\top b=0$ with the intervals
+\[
+ -\min_{i:v_i=1} T_{ij}\ \le b_j\le\ \min_{i:v_i=-1}T_{ij}.
+\]
+Clipping after subtracting a shared scalar and finding that scalar by bisection gives the projection. Zero is feasible, so the lag-two training residual cannot increase. When $a=0$ we retain $T$. This procedure preserves $ST$ exactly but cannot guarantee improvement on unpooled test cases.
+
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Fit & Test lag 1 & Test lag 4 & Training row TV\\
+\midrule
+First half only & .51632 & .72426 & .06707\\
+Fit both lags jointly & .52249 & .71728 & .09742\\
+Update only the hidden direction & .51631 & .72335 & .07007\\
+Joint with simulated second endpoints & .51384 & .72305 & .04749\\
+\midrule
+All windows at both lags, observed & .52056 & .71649 & .08675\\
+All windows, second lag set to $P_*^2$ & .51096 & .72262 & .00704\\
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{\textbf{Table F1.} Exploratory controls. $P_*$ is the unpooled empirical transition on the sampled training triples. Training row TV is distance to $P_*$, averaged over source rows. Simulated endpoints draw from $P_*^2$. Both simulation and the last two rows require extra information. They serve as diagnostics.}
+
+\subt{The cost of enforcing a common rule}
+The restricted update left the mean lag-one training residual norm at .0422, compared with .1294 for joint fitting. Its next-event Brier score was almost identical to fitting only half the observations. The strongest next-event evidence here concerns exposure of the relevant contrast through the grouping itself.
+
+Comparing the last two rows changes only the form of the second target. The empirical lag-two frequencies are computed from the same starts as $P_*$. Their difference from $P_*^2$ can reflect sampling, selection, nonstationarity or memory beyond the chosen state. These controls show sensitivity to that discrepancy. They do not diagnose a unique cause.
+
+\subt{Additional controls}
+Redrawing the cycle once between the two lag-one blocks gave .51194 next-event loss. Triangles with mixed lags gave .51539. Fitting only lag two gave 1.16686, consistent with the difficulty of estimating one-step dynamics from matrix powers with a nonconvex optimizer.
+\newpage
+\heading{Appendix G\quad A sparse start can remove the ambiguity}
+\subt{Why the simpler control works}
+For a common input law $p$ independent of a regular random map, let $D=G-H$. The signed mass entering each edge is $p_iD_{ia}$ and each source row sums to zero. The collision calculation at one step gives
+\[
+ \E\norm{p^\top T_G-p^\top T_H}^2=\frac{n}{n-1}\sum_i p_i^2\norm{D_i}^2
+       -\frac{\norm{p^\top D}^2}{n-1},
+\]
+where $T_G,T_H$ are the realized transition matrices. This also follows by applying the one-step quadratic identity to rows $np_iD_i$ and using homogeneity. Draw $k$ sources uniformly without replacement and put mass $1/k$ on each. Let $q_k=(n-k)/(k(n-1))$. The sample mean of the rows has expected squared norm $\norm b^2+q_k v_D$, where $v_D=\norm{C_G-C_H}_F^2/n$. Substitution gives
+\[
+ \R_{1,k}=q_k\norm b^2+\frac{n/k-q_k}{n-1}\,v_D .
+\]
+Thus under the assumptions of Theorem 1 both terms are observable for every $k<n$. At $k=1$ the expected loss is the mean squared row error. At $k=n$ the common term disappears. This is an identity for supplied maps. The neural experiment below tests the same intuition with learned addresses.
+
+\subt{Post-hoc transfer check}
+The arm with the lowest mean TV in Table 1 was trained with three active starts, matching the primary evaluation. We refit every grid model and evaluated fresh panels with one, three or all 25 starting cells. Maximum absolute change across previously recorded metrics was below $5.1\times10^{-13}$, consistent with CSV rounding. A rerun of the same seeds verifies reproducibility without adding independent evidence.
+\begin{center}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Training & One cell & Three cells & All cells\\
+\midrule
+One step & .3213 & .2717 & .2443\\
+Two steps & .1457 & .1032 & .0759\\
+One edit & .1449 & .1017 & .0732\\
+Mixed maps & .1230 & .0827 & .0562\\
+Independent destinations & .0814 & .0561 & .0398\\
+Three active starts & .0702 & .0499 & .0371\\
+\bottomrule
+\end{tabular}
+\end{center}
+\captext{\textbf{Table G1.} Mean 12-step TV over both boundary conditions and 24 seeds. Among these six arms, the three-cell training arm has the lowest mean in each column. Its lead over independent destinations narrows for a uniform test start.}
+
+\subt{Model details}
+The 16-dimensional keys are normalized independent Gaussian vectors. A bias-free linear reader and the 48-unit gate use the same AdamW settings as Appendix H. The exploratory study used 12 seeds and also tested adding a code-dependent score network. Across 120 fits ten had zero first-step address accuracy. The prospective study changed the orthogonal transform and used 24 fresh seeds with the separate gate. Accuracy is averaged over all source-operation pairs at the first step.
+\newpage
+\heading{Appendix G, continued\quad How concentrated should the start be?}
+\subt{Proposition 5. Optimal assignment of unequal weights}
+Let the starting law $p$ be independent of the supplied random map, with the gate discrepancy $D$ fixed before drawing $p$. Impose the budget $\E\norm p^2\le c$ for $1/n\le c\le 1$. Write $q(c)=(nc-1)/(n-1)$. Over such designs the largest possible worst-case ratio of one-step risk to $\norm D_F^2$ for nonzero $D$ is $q(c)/n$. Uniformly permuting any weights of squared norm $c$ attains it.
+
+\subt{Proof}
+Use constant rows $D_i=b$ in the preceding identity. The ratio is $q(\E\norm p^2)/n$, an upper bound on the minimum. For the proposed design, $\E p_i^2=c/n$ and $\E p_i p_j=(1-c)/(n(n-1))$ for $i\ne j$. Thus $\E\norm{p^\top D}^2=\norm b^2+q(c)v_D$ and the risk is
+\[
+ q(c)\norm b^2+\frac{nc-q(c)}{n-1}v_D .
+\]
+The second coefficient is at least $q(c)$ since $c\ge q(c)$. Divide by $n(\norm b^2+v_D)$ to get the matching lower bound. Small perturbations around uniform routing realize all zero-row-sum directions. A mixture of a point mass and the uniform law gives weights for every allowed $c$. \hfill$\square$
+
+\subt{A matched test of the training distribution}
+The strongest guaranteed signal occurs at one active source. Does this also minimize transfer error? We varied $k$ from one to ten in one-step training with learned addresses. Within each seed the models share initialization, inputs, maps, noise, instructions and a fresh random ordering of sources per example. The first $k$ sources get equal mass. We retained all fits. Even $k=10$ consumes the ranking draw, changing the training stream relative to Table 1.
+
+\begin{center}
+\includegraphics[width=.89\linewidth]{sweep.pdf}
+\end{center}
+\captext{\textbf{Figure G1.} TV on a log scale for each of 24 seeds (gray) and their arithmetic mean (color). Evaluation uses the original grid test with three active cells. The post-hoc comparison reuses the $k=3$ condition of Table 1.}
+
+Moving from ten to nine active sources reduced mean endpoint TV from .26804 to .08115 and helped in every seed. At nine sources the gate had the lowest mean TV (.02088), yet the lowest endpoint TV occurred at two sources (.04879). The two-source arm beat the nine-source arm in all 24 seeds. Its small lead over three sources held in only 16 seeds.
+
+With exact addresses at every step, two versus nine sources gave .02868 versus .02219 TV, reversing the ordering in all 24 seeds. With the exact gate they gave .04004 versus .08147, preserving it in all seeds. Both had perfect first-step top-choice accuracy. Mean mass on the correct address over twelve steps was .97635 versus .94113. We selected these comparisons after seeing the sweep.
 
 \newpage
-\heading{Appendix A\quad Extensions and reproducibility}
-\subt{Instruction-dependent rules}
-For a fixed sequence $G_t,H_t$ independent of the maps, the same proof gives $K_0=0$ and $K_t=v_{G_t H_t}/(n-1)+\lambda_{G_t H_t}K_{t-1}$, where $K_t$ is the centered collision moment. In particular
-\[
- (n-1)\R_2=\norm{a_{G_2}-a_{H_2}}^2+
- \norm{a_{G_1}\otimes z_{G_2}-a_{H_1}\otimes z_{H_2}}^2 .
-\]
-If the student and teacher agree on contrasts at both steps, the remaining risk is $n v_{G_1}\norm{\mu_{G_2}-\mu_{H_2}}^2/(n-1)^2$. The first step's common component is invisible unless that rule is also tested later. If both instructions are sampled independently from the same discrete law and the same model is used across positions, zero population risk first forces equal contrasts for every supported instruction. If at least one supported teacher instruction has positive diversity, every supported second-step mean is then identified.
-
+\heading{Appendix H\quad Model details and reporting}
 \subt{Sampling and training}
 Each regular map uses $M(i,a)=\sigma((\rho(i)+o_a)\bmod n)$ for independent uniform permutations $\rho,\sigma$ and ordered offsets sampled without replacement. The mean-square endpoint loss is scaled by $n$. The original and follow-up studies use PyTorch 2.10 CPU, AdamW, learning rate .006, weight decay .001 and 32 panels per update. Digits from scikit-learn 1.8 are divided by 16 and shuffled with seed 907. The top-level study uses seeds 120--129. The follow-up uses seeds 530--539. Sampling within the train and test partitions is with replacement. Two-group controls use $(y\bmod5)\bmod2$. Training with one sampled label uses inverse-CDF sampling. A failed pooled-model mass check led to explicit normalization before pooling and a rerun of every pooled seed.
 
@@ -275,17 +512,26 @@ Allocated kB & 207 & 266 & 206 & 214 & 241 & 713\\
 \bottomrule
 \end{tabular}
 \end{center}
-\captext{\textbf{Table 4.} One warmed CPU forward pass, 32 panels, ten nodes, four steps. FLOPs count only operators supported by the profiler. Allocation sums positive self-allocations, not peak memory. Neither measure establishes a speedup.}
-\newpage
-\heading{Appendix B\quad Evaluation record and references}
+\captext{\textbf{Table H1.} One warmed CPU forward pass, 32 panels, ten nodes, four steps. FLOPs count only operators supported by the profiler. Allocation sums positive self-allocations, not peak memory. Neither measure establishes a speedup.}
 \subt{Real-label protocol}
 We permute rows independently for seeds 820--829. Digits use 1,300 training examples and 497 test examples. The cut task uses 43,000 training examples and 10,940 test examples from the diamonds table distributed in plotnine 0.15.9. Inputs are carat, depth, table and three dimensions, standardized on training rows and clipped to five standard deviations. Splits are by row, without deduplication or writer grouping. Both models have 48 GELU units and use AdamW with learning rate .005 and weight decay .001. We train for 40 epochs with 16 digit panels per batch and 15 epochs with 64 cut panels. The squared count error is divided by the panel size. Individual-label controls minimize the mean Brier loss.
 
 \subt{Reporting}
-The initial study trained 200 models, the exploratory follow-up 250, the locked test 160 and the real-label comparison 100. The prior correction reused 20 trained models. These are 710 fits across conditions, not 710 independent replications. Initial and follow-up confidence intervals use 10 paired seeds. For the locked test the critical value is $t_{19,.9875}$ for each of two comparisons. Intervals assume independent seed-level differences with approximate normality. The same evaluation panels are used within each comparison. No image-level sampling uncertainty or adjustment across exploratory contrasts is implied. The locked design was recorded before running its models, after the earlier exploratory results were known.
+Appendices B--D cover 710 fits across conditions. The prior correction reused 20 trained models. Initial and follow-up confidence intervals use 10 paired seeds. For the locked test the critical value is $t_{19,.9875}$ for each of two comparisons. Intervals assume independent seed-level differences with approximate normality. Evaluation panels are matched within each comparison. Intervals exclude image-level sampling uncertainty. Exploratory contrasts have no multiplicity correction.
 
 \subt{Data and software}
-The accompanying code includes the graph generator, all fitted model definitions, per-seed metrics, training and analysis scripts, mathematical checks and a figure generator. It uses the UCI Optical Recognition of Handwritten Digits data (E. Alpaydin and C. Kaynak) via \href{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html}{scikit-learn} and the \href{https://plotnine.org/reference/diamonds.html}{plotnine diamonds table}. Weights and raw datasets are omitted. No pretrained network or language model was evaluated.
+The accompanying code includes the graph generator, all fitted model definitions, per-seed metrics, training and analysis scripts, mathematical checks and a figure generator. It uses the UCI Optical Recognition of Handwritten Digits data (E. Alpaydin and C. Kaynak) via \href{https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html}{scikit-learn} and the \href{https://plotnine.org/reference/diamonds.html}{plotnine diamonds table}. Weights and raw datasets are omitted. The new sequence controls additionally save transition estimates. No pretrained model was evaluated.
+
+\newpage
+\heading{Appendix I\quad Source notes and verification}
+\subt{Observed sequences}
+The music examples use the \href{https://music21.org/music21docs/about/referenceCorpus.html}{music21 corpus} from the 10.5.2 wheel. The pronunciations use \href{https://github.com/cmusphinx/cmudict}{CMUdict} as packaged in cmudict 1.1.3. The hourly series are the Seattle and San Francisco temperature files in \href{https://github.com/vega/vega-datasets}{Vega datasets}, Python wheel 0.9.0. The extraction script checks all three archive digests before loading them. The archive versions identify the inputs more precisely than a live dataset link. The reported results concern the packaged series.
+
+\subt{Numerical checks}
+We checked 12 sparse-start risks by enumeration and 120 weighted designs by diagonalizing their expected quadratic forms. For fixed systems, 15 controlled cases test the rank boundary at 6, 12 and 18 states. When the contrast is invisible we verify equality up to 32 steps. Perturbing the dynamics to expose the contrast permits exact recovery by least squares. A further 600 random systems check the perturbation bound. We recomputed all 3,072 forecast scores in the fixed comparison from the saved transition estimates and held-out counts.
+
+\subt{Uncertainty}
+The Gaussian confirmation, grid and fixed-sequence protocols were committed before their corresponding runs. The original mixture test had an internal design only. The grid study has one planned test and a 95\% paired interval. The fixed comparison has two and uses 97.5\% intervals. The support sweep, controls for model mismatch and comparisons with additional baselines are exploratory. Random splits of windows and repeated uses of the same corpora do not substitute for more independent datasets.
 
 \heading{References}
 \small
@@ -301,7 +547,10 @@ The accompanying code includes the graph generator, all fitted model definitions
 
 \href{https://proceedings.mlr.press/v162/velickovic22a.html}{Veli\v{c}kovi\'c, P. et al. (2022). The CLRS Algorithmic Reasoning Benchmark.} ICML.
 
-\href{https://doi.org/10.1109/TIT.2019.2956737}{Zhang, A. and Wang, M. (2020). Spectral State Compression of Markov Processes.} IEEE Transactions on Information Theory 66(5).
 
 \href{https://proceedings.neurips.cc/paper/2020/hash/5b0fa0e4c041548bb6289e15d865a696-Abstract.html}{Zhang, Y. et al. (2020). Learning from Aggregate Observations.} NeurIPS.
+
+\href{https://aeb.win.tue.nl/2WF02/spectra.pdf}{Brouwer, A. E. and Haemers, W. H. (2012). Spectra of Graphs.} Springer.
+
+\href{https://doi.org/10.1137/130937913}{Stanhope, S., Rubin, J. E. and Swigon, D. (2014). Identifiability of Linear and Linear-in-Parameters Dynamical Systems from a Single Trajectory.} SIAM Journal on Applied Dynamical Systems 13(4).
 \end{document}
