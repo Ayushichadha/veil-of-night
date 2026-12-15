@@ -1,0 +1,9 @@
+# Transfer confirmation with learned addresses
+
+The exploratory learned-address runs had occasional near-zero address accuracy. This confirmation tests extrapolation to unseen geometry and keeps every failure.
+
+Use the separate neural gate and learned linear address reader in address.py. Change the hidden orthogonal transform seed from 1806 to 2601 for all training and evaluation. Use 24 paired seeds 2200 through 2223, the same 1200 updates and 32 ten-node problems per update. No auxiliary address labels or intermediate states. Compare ordinary one-step and two-step independent regular maps. Secondary arms use one edited source, independent random destinations, a three-source start on regular maps, and a mixed batch with four of 32 independent-destination examples at one step. Use only the last checkpoint.
+
+Primary endpoint is mean total variation of predicted versus true terminal distribution after **12** steps on held-out 5 by 5 grids. Give equal weight to two boundary conditions, wraparound and clipped, with four cardinal moves. Initial mass uniform on three random sources, 192 instances per boundary per seed. Fresh observations of the same fixed map across steps, coordinate noise SD .025 as in training. The upper limit of a two-sided 95% paired Student interval over seeds for two minus ordinary must be below −.03. One primary comparison. Report raw differences and address accuracy. Secondary evaluations include both boundary conditions separately, increased noise SD .125, and a change to the observation code at test time. The latter is an explicit negative control using a different orthogonal transform with no calibration.
+
+These are generated programs. Prior exploratory checks tested ring, repeated and independent random maps. No grid results were inspected before fixing this protocol.
