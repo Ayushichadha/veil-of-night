@@ -1,0 +1,8 @@
+# Locked transfer test
+
+The earlier studies informed this test. This is a prospective check of the mechanism, not a second test of the original primary hypothesis.
+
+- Continuous 8-dimensional Gaussian features per node. Four operations. For instruction j, the common component is 0.45 times unit vector at index [2,0,3,1][j]. Add 0.50 times softmax of the first four features scaled by 2, and 0.05 uniform. Same features across steps, independent random maps with fresh input/output permutations. No supplied symmetry. Compare to zero diversity by replacing softmax with uniform.
+- MLP with concatenated instruction and features, 48 GELU units. AdamW 0.006 and weight decay 0.001. 1200 updates of 32 twelve-node panels, uniform starts, exact final squared error. Either one step unchanged, one step with one random nonzero cyclic source edit, or two unchanged steps. Also run twice as many one-step unchanged panels per update as a control for message count. Paired seeds 910 through 929 inclusive. No early stopping or seed removal.
+- Evaluate on 512 fresh panels per seed, 12 nodes, uniform starts. Primary outcome is mean source gate TV at the first instruction under nonzero diversity. Two paired contrasts against unchanged one-step training, one edit and two steps. Success requires BOTH upper limits of separate two-sided 97.5% paired Student intervals to be below -0.05. Use one observation per training seed.
+- Secondary checks include ordinary and independent-destination one-step endpoints, 16-step independent-destination endpoints, zero diversity and doubled panels. Report failures. No claims about arbitrary fixed graphs, pretrained models or real-world performance.
