@@ -123,7 +123,29 @@ def verify_sparse():
     print('12 enumerated sparse-start risks, maximum discrepancy',worst)
 
 
+def verify_weighted():
+    # The input-side Gram matrix acts independently on each operation.
+    # Compare exact permutation averaging with unequal, biased assignments.
+    rng=np.random.default_rng(9235)
+    for n in (3,4,5):
+        perms=np.array(list(permutations(range(n))))
+        for _ in range(40):
+            p=rng.dirichlet(np.ones(n))
+            q=(n*(p@p)-1)/(n-1)
+            gram=(n*np.diag(p**2)-np.outer(p,p))/(n-1)
+            family=gram[perms[:,:,None],perms[:,None,:]]
+            average=family.mean(0)
+            expected=(n*(p@p)-q)/(n*(n-1))
+            assert np.allclose(np.linalg.eigvalsh(average),[q/n]+[expected]*(n-1))
+            weights=rng.dirichlet(np.ones(len(perms))*.2)
+            other=np.einsum('i,ijk->jk',weights,family)
+            assert np.linalg.eigvalsh(other).min()<=q/n+1.e-12
+            assert np.isclose(other.sum(),q)
+    print('120 weighted-start tests of the minimax bound passed')
+
+
 if __name__=='__main__':
     verify_fixed()
     verify_address()
     verify_sparse()
+    verify_weighted()
