@@ -50,6 +50,20 @@ def check():
             gaps.append(abs(exact(g,h,d)-risk(g,h,d)))
     assert max(gaps)<1.e-11
     print('16 enumerated expectations, max discrepancy',max(gaps))
+    for n,r in [(2,2),(3,2),(3,3),(4,3)]:
+        g,h = rng.dirichlet(np.ones(r),(2,n))
+        delta = g-h
+        beta = 1-2*r/(n*(r-1))
+        shared = n*np.sum(delta.mean(0)**2)
+        centered = np.sum((delta-delta.mean(0))**2)
+        expected = ((1-beta)*shared+(1+beta/(n-1))*centered)/n**2
+        errors = []
+        for i,k in product(range(n),range(1,r)):
+            shifted = delta.copy()
+            shifted[i] = np.roll(delta[i],k)
+            errors.extend(np.sum(a.mean(0)**2,axis=0) for a in matrices(shifted))
+        assert abs(np.mean(errors)-expected)<1.e-12
+    print('4 single-edit expectations verified')
     for i in range(2000):
         n = rng.integers(2,33)
         r = rng.integers(2,n+1)

@@ -9,7 +9,15 @@ Can frontier reasoning models derive and construct recurrent neural mechanisms t
 
 The initial architectural reference is a miniature Huginn-style prelude, shared recurrent core and coda. Compare with Universal Transformers, HRM, TRM and fixed-point approaches. The focus is internal neural computation, not adaptive halting or supervisory controller design.
 
-## Status
+## Current paper
+
+[When Does Depth Reveal a Hidden Routing Error?](paper/veil.pdf) · [LaTeX](paper/veil.tex) · [Evidence and reproduction](experiments/012_observability/README.md)
+
+Study 012 shows why an accurate endpoint can conceal an incorrect operation distribution. On a specified family of randomized graphs, a second step reveals a shared routing error only when the first move creates source-dependent information. The paper derives the exact population risk, tests a one-source intervention and reports the failed mixed-depth comparison alongside a successful locked transfer study. The empirical scope is small learned routers with supplied maps and two real-label aggregation tests.
+
+[011 — Conditional transport under uncertainty](reports/011_conditional_rank.md) · [010 — Constructive transport diagnostic](experiments/010_conditional_transport/README.md)
+
+## Earlier investigations
 2026-12-04: exploratory synthetic attention-operator pilot. No training, GPU or pretrained checkpoint required. No novel architecture or trained-model improvement established. No separate Astra session was used for this pilot.
 
 2026-12-04: selective stability diagnostic — estimated orthogonal/contractive subspaces and spectral baselines on mixed linear dynamics. Hard separation failed as a general solution. See [investigation 002](experiments/002_selective_stability/README.md).
