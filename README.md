@@ -9,6 +9,12 @@ Can frontier reasoning models derive and construct recurrent neural mechanisms t
 
 The initial architectural reference is a miniature Huginn-style prelude, shared recurrent core and coda. Compare with Universal Transformers, HRM, TRM and fixed-point approaches. The focus is internal neural computation, not adaptive halting or supervisory controller design.
 
+## Latest experiment
+
+[014 | What does a recurrent model carry between steps?](experiments/014_recurrent/README.md)
+
+A loss correction recovered individual returns from two group averages on larger graphs at trained depth. The vector state still drifted at twelve steps. In a fresh matched test, passing a predicted scalar per node during training and evaluation reduced mean squared error from 2.294 to .101. A smaller reader reached .015. A generic Transformer struggled with the addresses, and a simple structured regression was stronger on the separate operator test. The experiment reports all four protocols, including a pronunciation task with real labels.
+
 ## Current paper
 
 [When Does Depth Reveal a Hidden Routing Error?](paper/veil.pdf) · [LaTeX](paper/veil.tex) · [Study 013 and replication](experiments/013_generalization/README.md)
